@@ -1,0 +1,42 @@
+{
+  "author": "Unofficial community port",
+  "build": {
+    "appId": "ai.muse.windows.unofficial",
+    "files": [
+      "src/**/*",
+      "assets/**/*",
+      "package.json"
+    ],
+    "nsis": {
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "oneClick": false,
+      "shortcutName": "Muse"
+    },
+    "productName": "Muse for Windows",
+    "win": {
+      "icon": "assets/icon.ico",
+      "signAndEditExecutable": false,
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    }
+  },
+  "description": "Unofficial Windows port of the Muse Mac app: exactly the Mac features, nothing more.",
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "license": "MIT",
+  "main": "src/main.js",
+  "name": "muse-for-windows",
+  "scripts": {
+    "dist:win": "electron-builder --win nsis",
+    "dist:win:portable": "electron-builder --win portable",
+    "pack:win": "electron-builder --win zip",
+    "start": "electron ."
+  },
+  "version": "2.3.0"
+}
