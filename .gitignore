@@ -1,0 +1,7 @@
+node_modules/
+dist/
+*.log
+bridge-token.txt
+bridge-log.jsonl*
+settings.json
+.DS_Store
