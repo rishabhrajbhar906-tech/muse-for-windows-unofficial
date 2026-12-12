@@ -1,0 +1,29 @@
+<!doctype html><meta charset="utf-8"><style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;font-family:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
+body{background:#202020;color:#fff}
+#bar{height:44px;display:flex;align-items:center;gap:10px;padding-left:14px;-webkit-app-region:drag}
+#logo{width:20px;height:20px;border-radius:5px}
+#title{font-size:12.5px;font-weight:600}
+#spacer{flex:1}
+.caption{display:flex;height:44px;-webkit-app-region:no-drag}
+.caption button{width:46px;height:44px;border:0;background:transparent;color:#fff;font-size:11px;cursor:pointer;font-family:"Segoe Fluent Icons","Segoe MDL2 Assets","Segoe UI",sans-serif}
+.caption button:hover{background:rgba(255,255,255,.09)}
+.caption button:active{background:rgba(255,255,255,.05)}
+#close:hover{background:#e81123;color:#fff}
+@media (prefers-color-scheme:light){body{background:#f3f3f3;color:#1b1b1b}.caption button{color:#1b1b1b}.caption button:hover{background:rgba(0,0,0,.06)}#close:hover{background:#e81123;color:#fff}}
+</style>
+<div id="bar">
+  <img id="logo" src="../assets/icon.png" alt="">
+  <div id="title">Muse</div><div id="spacer"></div>
+  <div class="caption">
+    <button id="min" title="Minimize">&#xE921;</button>
+    <button id="max" title="Maximize">&#xE922;</button>
+    <button id="close" title="Close">&#xE8BB;</button>
+  </div>
+</div>
+<script>
+document.getElementById('title').textContent=new URLSearchParams(location.search).get('title')||'Muse';
+document.getElementById('close').onclick=()=>window.museWin.winClose();
+document.getElementById('min').onclick=()=>window.museWin.winMin();
+document.getElementById('max').onclick=()=>window.museWin.winMax();
+</script>

@@ -1,0 +1,149 @@
+<!doctype html><meta charset="utf-8"><title>Settings</title><style>
+*{box-sizing:border-box}body{margin:0;font-family:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;background:#202020;color:#fff;display:flex;height:100vh;overflow:hidden}
+aside{width:280px;background:rgba(255,255,255,.03);padding:14px 10px;border-right:1px solid rgba(255,255,255,.08);-webkit-app-region:drag;display:flex;flex-direction:column}
+.caption{position:fixed;top:0;right:0;display:flex;height:44px;z-index:10;-webkit-app-region:no-drag}
+.caption button{width:46px;height:44px;border:0;background:transparent;color:inherit;font-size:11px;cursor:pointer;font-family:"Segoe Fluent Icons","Segoe MDL2 Assets","Segoe UI",sans-serif}
+.caption button:hover{background:rgba(128,128,128,.18)}#close:hover{background:#e81123;color:#fff}
+nav button{display:flex;width:100%;gap:10px;align-items:center;background:none;border:0;color:#eee;padding:8px 10px;border-radius:8px;cursor:pointer;font-size:13.5px;text-align:left;-webkit-app-region:no-drag}
+nav button{position:relative;border-radius:6px}nav button:hover{background:rgba(128,128,128,.12)}nav button.active{background:rgba(128,128,128,.16);color:inherit}nav button.active::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:2px;background:#4cc2ff}
+.ico{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;font-size:12px;color:#fff;flex:none}
+#logout{margin-top:auto}
+main{flex:1;overflow:auto;padding:26px 34px 40px}
+h1{font-size:22px;margin:0 0 18px}h2{font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:#9a9aa0;margin:22px 0 8px}
+.group{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.07);border-radius:12px;overflow:hidden}
+.row{display:flex;justify-content:space-between;align-items:center;gap:24px;padding:12px 16px;border-bottom:1px solid rgba(255,255,255,.06);font-size:14px}
+.row:last-child{border:0}small{color:#9a9aa0;display:block;margin-top:3px;font-size:12px;line-height:1.45}
+.switch{position:relative;width:46px;height:28px;flex:none}.switch input{opacity:0;width:100%;height:100%;position:absolute;margin:0;cursor:pointer;z-index:1}
+.track{position:absolute;inset:0;background:#48484a;border-radius:99px;transition:.2s}.track::after{content:"";position:absolute;width:24px;height:24px;border-radius:50%;background:#fff;top:2px;left:2px;transition:.2s;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.switch input:checked+.track{background:#4cc2ff}.switch input:checked+.track::after{left:20px}
+input[type=text],select{background:#2c2c2e;color:#fff;border:1px solid #48484a;border-radius:8px;padding:7px 10px;min-width:200px;font-size:13px}
+button.btn{background:#0067c0;color:#fff;border:0;border-radius:8px;padding:8px 14px;cursor:pointer;font-weight:600;font-size:13px}
+button.ghost{background:rgba(255,255,255,.1);color:#eee}
+.pane{display:none}.pane.active{display:block}.warn{color:#ffb86b}
+ul{margin:6px 0;padding-left:18px;font-size:13px}li{margin:6px 0}
+@media (prefers-color-scheme:light){body{background:#f3f3f3;color:#1b1b1b}aside{background:rgba(0,0,0,.04);border-color:rgba(0,0,0,.08)}nav button{color:#1d1d1f}.group{background:#fff;border-color:rgba(0,0,0,.07)}.row{border-color:rgba(0,0,0,.06)}input[type=text],select{background:#fff;color:#111;border-color:#ccc}button.ghost{background:rgba(0,0,0,.07);color:#111}}
+</style>
+<aside>
+<div style="display:flex;align-items:center;gap:10px;padding:6px 8px 18px"><img src="../assets/icon.png" style="width:28px;height:28px;border-radius:7px"><b style="font-size:15px">Muse</b></div>
+<nav id="nav"></nav>
+<nav id="logout"><button id="logoutBtn"><span class="ico" style="background:#ff453a">⎋</span>Log out</button></nav>
+</aside>
+<div class="caption"><button id="min" title="Minimize">&#xE921;</button><button id="max" title="Maximize">&#xE922;</button><button id="close" title="Close">&#xE8BB;</button></div><main id="main"></main>
+<script>
+/* Exactly the Mac app's native Settings tabs. Account/connector/wallet/
+   permission panes are the web app's, inside the main window, same as Mac. */
+const TABS=[
+ ['general','General','#8e8e93','⚙'],
+ ['files','File System Access','#30d158','▦'],
+ ['dictation','Dictation','#bf5af2','🎙'],
+ ['permissions','Permissions','#ff9f0a','🔒'],
+ ['computer','Computer Use','#64d2ff','▣']];
+let s, perms={};
+const $=id=>document.getElementById(id);
+document.getElementById('close').onclick=()=>window.museWin.winClose();
+document.getElementById('min').onclick=()=>window.museWin.winMin();
+document.getElementById('max').onclick=()=>window.museWin.winMax();
+document.getElementById('logoutBtn').onclick=()=>window.museWin.logOut();
+$('nav').innerHTML=TABS.map(([id,label,color,ico])=>`<button data-tab="${id}"><span class="ico" style="background:${color}">${ico}</span>${label}</button>`).join('');
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>show(b.dataset.tab));
+const sw=(k,label,sub='')=>`<div class="row"><span>${label}${sub?`<small>${sub}</small>`:''}</span><span class="switch"><input type="checkbox" data-set="${k}" ${s[k]?'checked':''}><span class="track"></span></span></div>`;
+const sel=(k,label,opts,sub='')=>`<div class="row"><span>${label}${sub?`<small>${sub}</small>`:''}</span><select data-set="${k}">${opts.map(([v,l])=>`<option value="${v}" ${s[k]===v?'selected':''}>${l}</option>`).join('')}</select></div>`;
+const localSel=(k,label)=>`<div class="row"><span>${label}</span><select data-local="${k}">${[['off','Off'],['read','Read only'],['interact','Read and interact']].map(([v,l])=>`<option value="${v}" ${s.localAccess[k]===v?'selected':''}>${l}</option>`).join('')}</select></div>`;
+
+function render(){
+$('main').innerHTML=`
+<section class="pane" id="pane-general"><h1>General</h1><div class="group">
+${sw('runOnStartup','Run on startup')}
+${sw('showInMenuBar','Show in menu bar','On Windows: the system tray icon.')}
+${sw('showFloatingButton','Show floating button','Stays on screen and reopens Muse. Drop files onto it. Off by default, same as Mac.')}
+${sw('allowNotifications','Allow notifications','Muse can notify you only while it is running. No push notifications, same as Mac.')}
+</div><h2>Shortcuts</h2><div class="group">
+<div class="row"><span>Quick Chat<small>Mac: Option+Space. Changed here, same as Mac Settings → General → Shortcuts.</small></span><input type="text" id="quickChatShortcut" value="${s.quickChatShortcut}"></div>
+<div class="row"><span></span><button class="btn" id="saveQuick">Save</button></div>
+</div><h2>About</h2><div class="group">
+<div class="row"><span>Muse<small>Unofficial Windows port of the Mac app. Version ${s.version||''}</small></span><button class="btn ghost" id="updates">Check for updates…</button></div>
+</div></section>
+
+<section class="pane" id="pane-files"><h1>File System Access</h1><div class="group">
+${sw('fullDiskAccess','Full Disk Access')}
+</div><h2>Local apps</h2><div class="group">
+${localSel('mail','Mail')}
+${localSel('messages','Messages')}
+${localSel('notes','Notes')}
+${localSel('whatsapp','WhatsApp')}
+</div><p class="warn"><small>Same toggles as Mac. With the device bridge on (Settings → Computer Use), your Muse can reach local files and apps through it; these toggles record which local apps it may use.</small></p>
+<h2>Blocked folders</h2><div class="group">
+<div class="row"><span>Blocked folders<small>Never handed to Muse from the floating button or tray drop.</small></span><button class="btn ghost" id="addBlocked">Add…</button></div>
+<div class="row"><ul id="blocked"></ul></div></div></section>
+
+<section class="pane" id="pane-dictation"><h1>Dictation</h1><div class="group">
+<div class="row"><span>Push to talk / Hands-free shortcut<small>Mac: hold fn to dictate, tap for hands-free. Windows has no fn key an app can claim, so a chord is used; change it here, same as Mac Settings → Dictation.</small></span><input type="text" id="dictationShortcut" value="${s.dictationShortcut}"></div>
+<div class="row"><span></span><button class="btn" id="saveDict">Save</button></div>
+${sel('dictationMode','Mode',[['push-to-talk','Push to talk'],['hands-free','Hands-free']])}
+${sw('dictationAutoPaste','Dictate into the app in front','On: finished dictation is pasted into the front app, like Mac. Off: copied to clipboard.')}
+<div class="row"><span>Voice controls</span><select id="voiceName"><option value="">System default</option></select></div>
+<div class="row"><span>Test voice</span><button class="btn ghost" id="testVoice">Speak</button></div>
+</div><small style="margin-top:14px">Dictating into other apps needs microphone permission: Windows Settings → Privacy &amp; security → Microphone.</small></section>
+
+<section class="pane" id="pane-permissions"><h1>Permissions</h1><h2>On this PC</h2><div class="group">
+${['microphone','camera','screen','notifications'].map(k=>`<div class="row"><span style="text-transform:capitalize">${k}</span><span>${perms[k]||'unknown'} &nbsp;<button class="btn ghost" data-priv="${k}">Windows settings</button></span></div>`).join('')}
+</div><small style="margin-top:14px">Connector, website, artifact and scheduled-task permissions are in the main window's Settings → Permissions, same as Mac.</small></section>
+
+<section class="pane" id="pane-computer"><h1>Computer Use</h1>
+<h2>Device bridge (pair this PC)</h2><div class="group">
+${sw('bridgeEnabled','Pair this PC with Muse','Local bridge on port 8765, bound only to this PC and your Tailscale addresses — the Windows equivalent of Mac device pairing. Your Muse reaches it over your private tailnet; see SETUP-BRIDGE.md.')}
+${sw('bridgePaused','Pause bridge','While paused, every bridge call is refused.')}
+<div class="row"><span>Status<small id="bridgeStatus">Loading…</small></span>
+<span><button class="btn ghost" id="bridgeCopySetup">Copy setup instructions for Muse</button></span></div>
+<div class="row"><span>Audit log<small>Every bridge call is logged on this PC.</small></span>
+<span><button class="btn ghost" id="bridgeOpenLog">Open log</button> <button class="btn ghost" id="bridgeRotate">Rotate token</button></span></div>
+</div><h2>Controls</h2><div class="group">
+<div class="row"><span>Accessibility<small>Windows has no Mac-style Accessibility gate.</small></span><span>—</span></div>
+<div class="row"><span>Screen Recording</span><span>${perms.screen||'unknown'}</span></div>
+${sel('computerUsePolicy','Per-command policy',[['ask','Ask every time'],['allow','Always allow'],['deny','Never allow']])}
+${sw('keepScreenAwake','Keep screen awake')}
+</div><h2>Blocked apps</h2><div class="group">
+<div class="row"><span>Blocked apps<small>One app name per line.</small></span></div>
+<div class="row"><textarea id="blockedApps" rows="4" style="flex:1;background:transparent;color:inherit;border:1px solid #48484a;border-radius:8px;padding:8px">${(s.blockedApps||[]).join('\n')}</textarea></div>
+<div class="row"><span></span><button class="btn" id="saveBlockedApps">Save</button></div></div>
+<p class="warn"><small>Same controls as Mac. Agent control of this PC needs Meta's private pairing backend; these apply the moment that exists for Windows.</small></p></section>`;
+bind(); renderBlocked(); loadVoices();
+}
+function renderBlocked(){
+  const el=$('blocked'); if(!el) return;
+  el.innerHTML=(s.blockedFolders||[]).map((f,i)=>`<li>${f} <button class="btn ghost" data-rm="${i}">Remove</button></li>`).join('')||'<li><small>None</small></li>';
+  el.querySelectorAll('[data-rm]').forEach(b=>b.onclick=async()=>{s.blockedFolders.splice(+b.dataset.rm,1);s=await window.museWin.setSettings({blockedFolders:s.blockedFolders});render();show('files');});
+}
+function loadVoices(){
+  const selEl=$('voiceName'); if(!selEl) return;
+  const fill=()=>{const vs=speechSynthesis.getVoices();selEl.innerHTML='<option value="">System default</option>'+vs.map(v=>`<option ${s.voiceName===v.name?'selected':''}>${v.name}</option>`).join('');};
+  fill(); speechSynthesis.onvoiceschanged=fill;
+  selEl.onchange=async()=>{s=await window.museWin.setSettings({voiceName:selEl.value});};
+  $('testVoice').onclick=()=>{const u=new SpeechSynthesisUtterance('Hi, I am Muse.');const v=speechSynthesis.getVoices().find(v=>v.name===selEl.value);if(v)u.voice=v;speechSynthesis.speak(u);};
+}
+function bind(){
+  document.querySelectorAll('[data-set]').forEach(el=>el.onchange=async()=>{
+    s=await window.museWin.setSettings({[el.dataset.set]:el.type==='checkbox'?el.checked:el.value});
+  });
+  document.querySelectorAll('[data-local]').forEach(el=>el.onchange=async()=>{
+    s.localAccess[el.dataset.local]=el.value;s=await window.museWin.setSettings({localAccess:s.localAccess});
+  });
+  const sq=$('saveQuick'); if(sq) sq.onclick=async()=>{s=await window.museWin.setSettings({quickChatShortcut:$('quickChatShortcut').value.trim()});alert('Quick Chat shortcut saved.');};
+  const sd=$('saveDict'); if(sd) sd.onclick=async()=>{s=await window.museWin.setSettings({dictationShortcut:$('dictationShortcut').value.trim()});alert('Dictation shortcut saved.');};
+  const ab=$('addBlocked'); if(ab) ab.onclick=async()=>{const f=await window.museWin.pickFolder();if(f){s.blockedFolders=[...(s.blockedFolders||[]),f];s=await window.museWin.setSettings({blockedFolders:s.blockedFolders});render();show('files');}};
+  const sba=$('saveBlockedApps'); if(sba) sba.onclick=async()=>{s=await window.museWin.setSettings({blockedApps:$('blockedApps').value.split('\n').map(x=>x.trim()).filter(Boolean)});alert('Saved.');};
+  const bcs=$('bridgeCopySetup'); if(bcs) bcs.onclick=()=>window.museWin.bridgeCopySetup();
+  const bol=$('bridgeOpenLog'); if(bol) bol.onclick=()=>window.museWin.bridgeOpenLog();
+  const brt=$('bridgeRotate'); if(brt) brt.onclick=()=>{if(confirm('Rotate the bridge token? The old token stops working immediately.'))window.museWin.bridgeRotate();};
+  window.museWin.bridgeStatus().then(st=>{const el=$('bridgeStatus');if(el)el.textContent=
+    st.enabled?`Running on ${st.addresses.join(', ')}:${st.port} · token fingerprint ${st.fingerprint}${st.tailscale.length?'':' · Tailscale not connected yet (only 127.0.0.1)'}`
+              :'Off. Turn on Pair this PC to let your Muse work on this computer.';});
+  const up=$('updates'); if(up) up.onclick=()=>window.museWin.openExternal('https://ai.meta.com/muse/download/');
+  document.querySelectorAll('[data-priv]').forEach(b=>b.onclick=()=>window.museWin.openExternal('ms-settings:privacy-'+({microphone:'microphone',camera:'webcam',screen:'',notifications:'notifications'}[b.dataset.priv]||'')));
+}
+function show(id){
+  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));
+  document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('active',p.id==='pane-'+id));
+}
+(async()=>{s=await window.museWin.getSettings();perms=await window.museWin.permissions();render();show('general');})();
+</script>

@@ -1,0 +1,12 @@
+<!doctype html><meta charset="utf-8"><style>
+html,body{margin:0;height:100%;background:transparent;font-family:-apple-system,"Segoe UI",system-ui}
+#btn{width:56px;height:56px;margin:4px;border-radius:16px;border:0;padding:0;cursor:pointer;background:transparent;box-shadow:0 8px 24px rgba(0,0,0,.35);-webkit-app-region:drag;transition:transform .15s}
+#btn img{width:56px;height:56px;border-radius:16px;display:block}
+#btn:hover{transform:scale(1.06)}#btn:active{transform:scale(.96)}
+</style><button id="btn" title="Muse — click to open, drop files here"><img src="../assets/icon.png" alt="Muse"></button><script>
+const b=document.getElementById('btn');
+b.addEventListener('dblclick',()=>window.museWin.openMain());
+b.addEventListener('click',e=>{if(e.detail===1)setTimeout(()=>window.museWin.openMain(),220);});
+addEventListener('dragover',e=>e.preventDefault());
+addEventListener('drop',e=>{e.preventDefault();const files=[...e.dataTransfer.files].map(f=>window.museWin.filePath(f));if(files.length)window.museWin.droppedFiles(files);});
+</script>
